@@ -13,6 +13,17 @@ An improved version of [TrackNetV3](https://github.com/qaz812345/TrackNetV3) for
 
 Train it with `--model_name refined` (`--model_name TrackNet` still trains the original network). The rectification module (InpaintNet) is unchanged.
 
+## Results
+
+Evaluation is in progress. The table below will compare RefinedTrackNet with the original
+TrackNetV3 tracking module on the Shuttlecock Trajectory Dataset test split, using the
+evaluation scripts in this repository (`test.py`).
+
+| Model | Params | FLOPs | FPS | Accuracy | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| TrackNetV3 (tracking module) | | | | | | | |
+| RefinedTrackNet | | | | | | | |
+
 ## Installation
 * Develop Environment
     ```
