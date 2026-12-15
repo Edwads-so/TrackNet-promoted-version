@@ -72,7 +72,7 @@ are in [`assets/val_metrics.csv`](assets/val_metrics.csv).
     ```
 
 ## Inference
-* Download the original TrackNetV3 [checkpoints] (these need the upstream `model.py`; see the note above)(https://drive.google.com/file/d/1CfzE87a0f6LhBp0kniSl1-89zaLCZ8cA/view?usp=sharing)
+* Download the original TrackNetV3 [checkpoints](https://drive.google.com/file/d/1CfzE87a0f6LhBp0kniSl1-89zaLCZ8cA/view?usp=sharing) (these need the upstream `model.py`; see the note above)
 * Unzip the file and place the parameter files to ```ckpts```
     ```
     unzip TrackNetV3_ckpts.zip
