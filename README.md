@@ -11,18 +11,48 @@ An improved version of [TrackNetV3](https://github.com/qaz812345/TrackNetV3) for
 | **Improved MaSA bottleneck**: spatial attention that keeps resolution instead of mean-pooling, plus a local enhancement mask | `ImprovedMaSA` (based on `MaSA_model.py`) | Keep small-object features from being diluted |
 | Motion features fused into the bottleneck, U-Net skip connections kept | `RefinedTrackNet` | Combine appearance and motion cues |
 
-Train it with `--model_name refined` (`--model_name TrackNet` still trains the original network). The rectification module (InpaintNet) is unchanged.
+Train it with `--model_name refined`. The rectification module (InpaintNet) is unchanged.
+
+> **Note on `model.py`.** `TrackNet` in `model.py` is no longer the original network: its
+> bottleneck is replaced by a 1×1 projection to 512 channels followed by a `MaSA_Block`
+> instead of the original `Triple2DConv(256, 512)`. `--model_name TrackNet` therefore trains
+> this MaSA variant, and the released TrackNetV3 checkpoints do not load into it. To run the
+> original network, use `model.py` from the upstream TrackNetV3 repository.
 
 ## Results
 
-Evaluation is in progress. The table below will compare RefinedTrackNet with the original
-TrackNetV3 tracking module on the Shuttlecock Trajectory Dataset test split, using the
-evaluation scripts in this repository (`test.py`).
+### Fewer parameters with almost no accuracy loss
 
-| Model | Params | FLOPs | FPS | Accuracy | Precision | Recall | F1 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| TrackNetV3 (tracking module) | | | | | | | |
-| RefinedTrackNet | | | | | | | |
+The only controlled comparison so far uses an **earlier version of the MaSA bottleneck**
+(RMT-style attention with separate q/k/v projections and LePE, 256 channels) in place of the
+TrackNetV3 bottleneck. Both runs used the same configuration: 8-frame input, Adam with
+lr 1e-3 and StepLR, batch size 8, seed 13. Metrics are on the validation split of the
+Shuttlecock Trajectory Dataset with a 4-pixel tolerance, as logged during training.
+
+![Validation accuracy and F1 per epoch](assets/val_curves.png)
+
+| Tracking network | Params | Val accuracy | Val F1 | Precision | Recall |
+|---|---:|---:|---:|---:|---:|
+| TrackNetV3 bottleneck (baseline) | 11.35 M | 0.9579 | 0.9758 | 0.9729 | 0.9787 |
+| MaSA bottleneck, 256-d | **5.72 M (−50%)** | 0.9538 | 0.9733 | 0.9719 | 0.9747 |
+
+Both rows are at epoch 9, the last epoch logged for the MaSA run. Halving the parameter
+count costs 0.4 points of accuracy and 0.25 points of F1.
+
+A wider 512-d MaSA bottleneck (8.22 M params), trained longer with a different schedule
+(lr 5e-4, no scheduler, 31 epochs), reached **0.9897** validation accuracy and **0.9941** F1.
+Its configuration differs from the baseline, so it is not a controlled comparison.
+
+Per-epoch values for every logged metric of all runs, exported from the TensorBoard logs,
+are in [`assets/val_metrics.csv`](assets/val_metrics.csv).
+
+### Caveats and what is still missing
+
+- These runs used an earlier revision of `MaSA_model.py`. The current file has a fused
+  `qkv` projection and a local-suppression mask, so the checkpoints do not load into it and
+  the numbers above have not been reproduced with the current code.
+- **RefinedTrackNet** (`refined_model.py`, 1.76 M params) has not been evaluated yet.
+- There are no test-split numbers yet, and no FPS or FLOPs measured under controlled conditions.
 
 ## Installation
 * Develop Environment
@@ -42,7 +72,7 @@ evaluation scripts in this repository (`test.py`).
     ```
 
 ## Inference
-* Download the original TrackNetV3 [checkpoints](https://drive.google.com/file/d/1CfzE87a0f6LhBp0kniSl1-89zaLCZ8cA/view?usp=sharing)
+* Download the original TrackNetV3 [checkpoints] (these need the upstream `model.py`; see the note above)(https://drive.google.com/file/d/1CfzE87a0f6LhBp0kniSl1-89zaLCZ8cA/view?usp=sharing)
 * Unzip the file and place the parameter files to ```ckpts```
     ```
     unzip TrackNetV3_ckpts.zip
@@ -130,7 +160,7 @@ evaluation scripts in this repository (`test.py`).
     python train.py --model_name refined --seq_len 3 --epochs 30 --batch_size 10 --save_dir exp --verbose
     ```
 
-* Train the original TrackNetV3 tracking module from scratch
+* Train the `TrackNet` tracking module from scratch (MaSA bottleneck; see the note on `model.py` above)
     ```
     python train.py --model_name TrackNet --seq_len 8 --epochs 30 --batch_size 10 --bg_mode concat --alpha 0.5 --save_dir exp --verbose
     ```
